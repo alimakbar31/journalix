@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Journal — Journalix AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#07070a;--s1:#0f0f14;--s2:#161620;--card:#13131a;
+      --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
+      --gold:#e8b84b;--gold2:#f5d080;--golddim:#a07828;
+      --white:#f5f0e8;--muted:#5c5c70;--muted2:#9090a8;--text:#d0ccC4;
+    }
+    html,body{height:100%;overflow:hidden}
+    body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:16px;line-height:1.6;position:relative}
+    body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.4}
+
+    /* NAV */
+    nav{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:56px;background:rgba(7,7,10,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+    .nav-logo{display:flex;align-items:center;gap:10px}
+    .nav-logo-mark{width:28px;height:28px;background:var(--gold);border-radius:6px;display:grid;place-items:center;font-size:14px;color:#07070a}
+    .nav-logo-text{font-family:'Playfair Display',serif;font-weight:700;font-size:1rem;color:var(--white)}
+    .nav-right{display:flex;align-items:center;gap:16px}
+    .btn-icon{width:36px;height:36px;border:1px solid var(--border2);border-radius:8px;background:none;color:var(--muted2);display:grid;place-items:center;font-size:16px;cursor:pointer;transition:all .2s}
+    .btn-icon:hover{border-color:var(--gold);color:var(--gold);background:rgba(232,184,75,.05)}
+    .user-badge{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border:1px solid var(--border2);border-radius:8px;background:var(--card);cursor:pointer;transition:border-color .2s}
+    .user-badge:hover{border-color:var(--gold)}
+    .user-av{width:24px;height:24px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-size:12px;color:#07070a;font-weight:600}
+    .user-name{font-size:.8rem;color:var(--white)}
+
+    /* LAYOUT */
+    .app-container{display:flex;height:calc(100vh - 56px);margin-top:56px;position:relative;z-index:1}
+
+    /* SIDEBAR */
+    .sidebar{width:280px;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .sidebar-header{padding:20px 18px;border-bottom:1px solid var(--border)}
+    .sidebar-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--white);margin-bottom:12px}
+    .persona-select{width:100%;background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .2s}
+    .persona-select:hover{border-color:var(--gold)}
+    .persona-select-av{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+    .persona-select-info{flex:1;min-width:0}
+    .persona-select-name{font-size:.85rem;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .persona-select-role{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .persona-select-arrow{font-size:12px;color:var(--muted2)}
+    
+    .entries-list{flex:1;overflow-y:auto;padding:12px}
+    .entries-header{font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 6px;margin-bottom:4px}
+    .entry-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:6px;cursor:pointer;transition:all .2s}
+    .entry-item:hover,.entry-item.active{border-color:rgba(232,184,75,.3);background:rgba(232,184,75,.05)}
+    .entry-item.active{border-left:3px solid var(--gold)}
+    .entry-date{font-size:.72rem;font-weight:600;color:var(--white);margin-bottom:4px}
+    .entry-preview{font-size:.76rem;color:var(--muted2);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .new-entry-btn{width:100%;background:var(--gold);border:none;color:#07070a;padding:12px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;margin:12px 0}
+    .new-entry-btn:hover{background:var(--gold2);transform:translateY(-1px)}
+
+    /* MAIN EDITOR */
+    .main-editor{flex:1;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+    .editor-header{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .editor-date{font-size:.8rem;color:var(--muted2)}
+    .editor-actions{display:flex;gap:8px}
+    .btn-secondary{background:var(--card);border:1px solid var(--border2);color:var(--text);padding:8px 16px;border-radius:8px;font-size:.82rem;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+    .btn-secondary:hover{border-color:var(--gold);color:var(--white)}
+    .btn-primary{background:var(--gold);border:none;color:#07070a;padding:9px 20px;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+    .btn-primary:hover{background:var(--gold2);transform:translateY(-1px)}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .btn-example{background:rgba(232,184,75,.08);border:1px solid rgba(232,184,75,.25);color:var(--gold);padding:8px 16px;border-radius:8px;font-size:.82rem;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;font-weight:500}
+    .btn-example:hover{background:rgba(232,184,75,.12);border-color:var(--gold);transform:translateY(-1px)}
+    
+    .editor-content{flex:1;overflow-y:auto;padding:32px;display:flex;flex-direction:column;gap:24px}
+    .writing-area{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:24px;min-height:280px;transition:border-color .2s}
+    .writing-area:focus-within{border-color:rgba(232,184,75,.3)}
+    .writing-label{display:flex;align-items:center;gap:8px;font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+    .writing-label-dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+    textarea{width:100%;background:none;border:none;color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;line-height:1.75;resize:none;outline:none;min-height:200px}
+    textarea::placeholder{color:var(--muted)}
+
+    .ai-response{background:rgba(232,184,75,.04);border:1px solid rgba(232,184,75,.2);border-radius:12px;padding:24px;display:none;animation:fadeIn .4s ease}
+    .ai-response.show{display:block}
+    .ai-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    .ai-av{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+    .ai-info{flex:1}
+    .ai-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--white)}
+    .ai-status{font-size:.7rem;color:var(--gold);display:flex;align-items:center;gap:6px}
+    .ai-pulse{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
+    .ai-text{font-size:.92rem;color:var(--text);line-height:1.8}
+    .ai-text strong{color:var(--white);font-weight:600}
+
+    .empty-state{text-align:center;padding:80px 20px;color:var(--muted)}
+    .empty-state-icon{font-size:48px;margin-bottom:16px;opacity:.6}
+    .empty-state-title{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--white);margin-bottom:8px}
+    .empty-state-text{font-size:.88rem;line-height:1.6}
+
+    /* PERSONA MODAL */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+    .modal-overlay.show{display:flex;animation:fadeIn .3s ease}
+    .modal{background:var(--card);border:1px solid var(--border2);border-radius:16px;max-width:600px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column}
+    .modal-header{padding:24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .modal-title{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;color:var(--white)}
+    .modal-close{background:none;border:none;color:var(--muted2);font-size:24px;cursor:pointer;width:32px;height:32px;border-radius:6px;display:grid;place-items:center;transition:all .2s}
+    .modal-close:hover{background:rgba(255,255,255,.05);color:var(--white)}
+    .modal-body{flex:1;overflow-y:auto;padding:20px 24px}
+    .persona-grid{display:grid;gap:10px}
+    .persona-option{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s}
+    .persona-option:hover{border-color:rgba(232,184,75,.3);background:rgba(232,184,75,.05);transform:translateX(2px)}
+    .persona-option.active{border-color:var(--gold);background:rgba(232,184,75,.08)}
+    .persona-option-av{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:22px;flex-shrink:0}
+    .persona-option-info{flex:1;min-width:0}
+    .persona-option-name{font-size:.9rem;font-weight:600;color:var(--white);margin-bottom:2px}
+    .persona-option-role{font-size:.75rem;color:var(--muted2);line-height:1.3}
+
+    /* ANIMATIONS */
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar{width:8px;height:8px}
+    ::-webkit-scrollbar-track{background:var(--s1)}
+    ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+    /* RESPONSIVE */
+    @media(max-width:900px){
+      .sidebar{width:240px}
+      .editor-content{padding:24px 20px}
+    }
+    @media(max-width:700px){
+      .sidebar{position:fixed;left:0;top:56px;bottom:0;transform:translateX(-100%);transition:transform .3s;z-index:100}
+      .sidebar.open{transform:translateX(0)}
+      .app-container{width:100%}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-mark">✦</div>
+    <span class="nav-logo-text">Journalix</span>
+  </a>
+  <div class="nav-right">
+    <button class="btn-icon" title="Settings">⚙</button>
+    <button class="btn-icon" title="Insights">📊</button>
+    <div class="user-badge">
+      <div class="user-av">M</div>
+      <span class="user-name">Marcus</span>
+    </div>
+  </div>
+</nav>
+
+<!-- APP CONTAINER -->
+<div class="app-container">
+  
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2 class="sidebar-title">My Journal</h2>
+      <button class="persona-select" onclick="openPersonaModal()">
+        <div class="persona-select-av" id="currentPersonaAv" style="background:rgba(232,184,75,.1)">🏀</div>
+        <div class="persona-select-info">
+          <div class="persona-select-name" id="currentPersonaName">Kobe Bryant</div>
+          <div class="persona-select-role" id="currentPersonaRole">Mamba Mentality</div>
+        </div>
+        <span class="persona-select-arrow">▼</span>
+      </button>
+    </div>
+    
+    <button class="new-entry-btn" onclick="newEntry()">✍️ New Entry</button>
+    
+    <div class="entries-list" id="entriesList">
+      <div class="entries-header">Recent Entries</div>
+      <div class="entry-item" onclick="loadEntry(this, 0)">
+        <div class="entry-date">Today, 6:42 AM</div>
+        <div class="entry-preview">I skipped the gym again this morning. I set the alarm, saw it go off...</div>
+      </div>
+      <div class="entry-item" onclick="loadEntry(this, 1)">
+        <div class="entry-date">Yesterday, 10:15 PM</div>
+        <div class="entry-preview">Had a breakthrough moment in the project meeting today. Finally figured out...</div>
+      </div>
+      <div class="entry-item" onclick="loadEntry(this, 2)">
+        <div class="entry-date">May 12, 7:30 AM</div>
+        <div class="entry-preview">Feeling grateful for the small wins. Three days in a row of morning workouts...</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN EDITOR -->
+  <main class="main-editor">
+    <div class="editor-header">
+      <div class="editor-date" id="editorDate">Today, Thursday, May 14, 2026</div>
+      <div class="editor-actions">
+        <button class="btn-example" onclick="loadExample()" id="exampleBtn">💡 Try Example</button>
+        <button class="btn-secondary" onclick="saveEntry()">💾 Save</button>
+        <button class="btn-primary" id="getResponseBtn" onclick="getAIResponse()">✨ Get AI Response</button>
+      </div>
+    </div>
+    
+    <div class="editor-content" id="editorContent">
+      <!-- Content will be loaded here -->
+    </div>
+  </main>
+
+</div>
+
+<!-- PERSONA MODAL -->
+<div class="modal-overlay" id="personaModal" onclick="closePersonaModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">Choose Your AI Persona</h3>
+      <button class="modal-close" onclick="closePersonaModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="persona-grid">
+        <div class="persona-option active" onclick="selectPersona('kobe', '🏀', 'Kobe Bryant', 'Mamba Mentality · Discipline', 'rgba(232,184,75,.1)')">
+          <div class="persona-option-av" style="background:rgba(232,184,75,.1)">🏀</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Kobe Bryant</div>
+            <div class="persona-option-role">Mamba Mentality · Discipline · No excuses</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('oprah', '✨', 'Oprah Winfrey', 'Self-discovery · Gratitude', 'rgba(180,100,220,.1)')">
+          <div class="persona-option-av" style="background:rgba(180,100,220,.1)">✨</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Oprah Winfrey</div>
+            <div class="persona-option-role">Self-discovery · Gratitude · Inner wisdom</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('serena', '🎾', 'Serena Williams', 'Resilience · Mental toughness', 'rgba(100,200,100,.1)')">
+          <div class="persona-option-av" style="background:rgba(100,200,100,.1)">🎾</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Serena Williams</div>
+            <div class="persona-option-role">Resilience · Mental toughness · Champion mindset</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('lebron', '👑', 'LeBron James', 'Excellence · Leadership', 'rgba(232,80,80,.1)')">
+          <div class="persona-option-av" style="background:rgba(232,80,80,.1)">👑</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">LeBron James</div>
+            <div class="persona-option-role">Excellence · Leadership · Team first</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('goggins', '⚡', 'David Goggins', 'Accountability · No excuses', 'rgba(80,160,255,.1)')">
+          <div class="persona-option-av" style="background:rgba(80,160,255,.1)">⚡</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">David Goggins</div>
+            <div class="persona-option-role">Accountability · No excuses · Maximum effort</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('maya', '🌿', 'Maya Angelou', 'Healing · Poetic wisdom', 'rgba(232,184,75,.08)')">
+          <div class="persona-option-av" style="background:rgba(232,184,75,.08)">🌿</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Maya Angelou</div>
+            <div class="persona-option-role">Healing · Poetic wisdom · Grace under pressure</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('michelle', '🌟', 'Michelle Obama', 'Empowerment · Authenticity', 'rgba(232,120,180,.1)')">
+          <div class="persona-option-av" style="background:rgba(232,120,180,.1)">🌟</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Michelle Obama</div>
+            <div class="persona-option-role">Empowerment · Authenticity · Going high</div>
+          </div>
+        </div>
+        <div class="persona-option" onclick="selectPersona('brene', '💫', 'Brené Brown', 'Vulnerability · Courage', 'rgba(150,100,200,.1)')">
+          <div class="persona-option-av" style="background:rgba(150,100,200,.1)">💫</div>
+          <div class="persona-option-info">
+            <div class="persona-option-name">Brené Brown</div>
+            <div class="persona-option-role">Vulnerability · Courage · Wholehearted living</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const entries = [
+    {
+      date: "Today, 6:42 AM",
+      text: "I skipped the gym again this morning. I set the alarm, saw it go off, and just turned over. I don't know why I keep doing this to myself.",
+      response: "One missed morning becomes a habit. <strong>You didn't fail — you made a choice. Own it.</strong> Tonight: put your shoes by the door. Tomorrow: don't think, just stand up. That's it. <strong>The win isn't the workout. The win is not negotiating with yourself.</strong>"
+    },
+    {
+      date: "Yesterday, 10:15 PM",
+      text: "Had a breakthrough moment in the project meeting today. Finally figured out the architecture issue that's been blocking us for weeks. The team looked at me differently afterward — like they actually trusted my judgment.",
+      response: "That's what leadership looks like when nobody's watching. <strong>You didn't wait for permission — you found the answer and brought it to the room.</strong> Remember this feeling. This is who you are when you stop questioning yourself. <strong>Do it again tomorrow.</strong>"
+    },
+    {
+      date: "May 12, 7:30 AM",
+      text: "Feeling grateful for the small wins. Three days in a row of morning workouts. The scale hasn't moved but my energy is completely different. Maybe that's the real metric.",
+      response: "The scale is just noise. <strong>Energy is currency.</strong> Three days is proof of concept — you can do this. Most people quit before they feel the shift. You're feeling it now. <strong>That's momentum. Don't break the chain.</strong>"
+    }
+  ];
+
+  let currentEntry = -1; // Start with new entry, not existing one
+  let currentPersona = {
+    id: 'kobe',
+    emoji: '🏀',
+    name: 'Kobe Bryant',
+    role: 'Mamba Mentality',
+    bg: 'rgba(232,184,75,.1)'
+  };
+
+  function loadEntry(el, idx) {
+    document.querySelectorAll('.entry-item').forEach(e => e.classList.remove('active'));
+    el.classList.add('active');
+    currentEntry = idx;
+    renderEditor();
+  }
+
+  function newEntry() {
+    document.querySelectorAll('.entry-item').forEach(e => e.classList.remove('active'));
+    currentEntry = -1;
+    renderEditor();
+  }
+
+  function renderEditor() {
+    const content = document.getElementById('editorContent');
+    
+    if (currentEntry === -1) {
+      // New entry
+      content.innerHTML = `
+        <div class="writing-area">
+          <div class="writing-label">
+            <div class="writing-label-dot"></div>
+            Your journal entry
+          </div>
+          <textarea id="journalText" placeholder="Write whatever's on your mind — your thoughts, feelings, wins, struggles, questions. Be honest. Be real. Your AI persona is listening."></textarea>
+        </div>
+      `;
+      
+      // Update buttons safely
+      setTimeout(() => {
+        const getResponseBtn = document.getElementById('getResponseBtn');
+        const exampleBtn = document.getElementById('exampleBtn');
+        if (getResponseBtn) getResponseBtn.disabled = false;
+        if (exampleBtn) exampleBtn.style.display = 'inline-block';
+      }, 0);
+    } else {
+      // Existing entry
+      const entry = entries[currentEntry];
+      content.innerHTML = `
+        <div class="writing-area">
+          <div class="writing-label">
+            <div class="writing-label-dot"></div>
+            Your journal entry
+          </div>
+          <textarea id="journalText" readonly>${entry.text}</textarea>
+        </div>
+        <div class="ai-response show">
+          <div class="ai-header">
+            <div class="ai-av" style="background:${currentPersona.bg}">${currentPersona.emoji}</div>
+            <div class="ai-info">
+              <div class="ai-name">${currentPersona.name}</div>
+              <div class="ai-status"><div class="ai-pulse"></div>AI Response</div>
+            </div>
+          </div>
+          <div class="ai-text">${entry.response}</div>
+        </div>
+      `;
+      
+      // Update buttons safely
+      setTimeout(() => {
+        const getResponseBtn = document.getElementById('getResponseBtn');
+        const exampleBtn = document.getElementById('exampleBtn');
+        if (getResponseBtn) getResponseBtn.disabled = true;
+        if (exampleBtn) exampleBtn.style.display = 'none';
+      }, 0);
+    }
+  }
+
+  function getAIResponse() {
+    const text = document.getElementById('journalText').value.trim();
+    if (!text) {
+      alert('Please write something in your journal first.');
+      return;
+    }
+
+    const btn = document.getElementById('getResponseBtn');
+    btn.textContent = '✨ Generating...';
+    btn.disabled = true;
+
+    // Simulate AI response
+    setTimeout(() => {
+      const responses = {
+        kobe: "Look, here's the truth: <strong>you already know what needs to happen.</strong> You wrote it down. Now do it. The difference between who you are and who you want to be is the work you're avoiding. <strong>Stop thinking. Start moving.</strong>",
+        oprah: "What I hear in your words is someone who's ready to shift. <strong>That awareness is the first step toward transformation.</strong> The question isn't what you should do — it's what your soul is calling you toward. Listen closely. <strong>The answer is already inside you.</strong>",
+        serena: "Every champion has this moment — where it feels easier to quit than push through. <strong>This is where greatness is built.</strong> Not on the good days, but on the ones where you show up anyway. You wrote this entry. That's already courage. <strong>Now what's your next move?</strong>",
+        lebron: "Leadership starts with leading yourself. <strong>You can't elevate others if you're not elevating yourself first.</strong> What you wrote shows self-awareness. Now turn that awareness into action. One decision at a time. <strong>You got this.</strong>",
+        goggins: "You're negotiating with yourself. <strong>Stop it.</strong> That voice in your head giving you excuses? It's not your friend. It's keeping you soft. Tonight: decide what you're going to do tomorrow. Tomorrow: shut up and do it. <strong>No thinking. Just execution.</strong>",
+        maya: "What you're experiencing is not weakness — it's growth trying to happen. <strong>Give yourself permission to be exactly where you are.</strong> The next chapter can't begin until you honor this one. Start with grace. <strong>You're exactly where you need to be.</strong>"
+      };
+
+      const response = responses[currentPersona.id] || responses.kobe;
+      
+      const aiBlock = `
+        <div class="ai-response show">
+          <div class="ai-header">
+            <div class="ai-av" style="background:${currentPersona.bg}">${currentPersona.emoji}</div>
+            <div class="ai-info">
+              <div class="ai-name">${currentPersona.name}</div>
+              <div class="ai-status"><div class="ai-pulse"></div>AI Response</div>
+            </div>
+          </div>
+          <div class="ai-text">${response}</div>
+        </div>
+      `;
+      
+      document.getElementById('editorContent').insertAdjacentHTML('beforeend', aiBlock);
+      btn.textContent = '✨ Get AI Response';
+      btn.disabled = true;
+    }, 2000);
+  }
+
+  function saveEntry() {
+    alert('Entry saved! 💾');
+  }
+
+  function loadExample() {
+    const examples = {
+      kobe: "I've been putting off starting my side project for months. Every weekend I tell myself 'next week will be different' but then Monday comes and nothing changes. I know what I need to do but I can't seem to take the first step.",
+      oprah: "Lately I've been feeling disconnected from myself. I'm going through the motions at work, saying yes to everything, but I can't remember the last time I did something that actually lit me up inside. I feel like I'm living someone else's life.",
+      serena: "I bombed my presentation today in front of the entire team. My hands were shaking, I forgot half my points, and I could see people checking their phones. I feel like I let everyone down and proved I don't belong in this role.",
+      lebron: "My team isn't hitting our goals and I'm starting to wonder if it's my leadership. I'm working harder than ever but I feel like I'm the only one pushing. How do I get everyone aligned without micromanaging?",
+      goggins: "I set my alarm for 5 AM to work out but hit snooze three times this week. I keep telling myself I'm too tired or I'll go after work, but that never happens. I'm disappointed in myself for not following through.",
+      maya: "I've been carrying grief that I don't fully understand. Not for a person, but for the version of my life I thought I'd be living by now. I feel stuck between who I was and who I'm supposed to become.",
+      michelle: "I'm tired of shrinking myself to make others comfortable. At work, in relationships, even with family. I have thoughts and opinions but I hold back because I don't want to seem 'too much.' When does that end?",
+      brene: "I'm afraid to be truly seen. I share the highlight reel version of myself but hide the messy, uncertain parts. What if people knew I don't have it all together? What if they see me and decide I'm not worth their time?"
+    };
+
+    const textarea = document.getElementById('journalText');
+    if (textarea && !textarea.hasAttribute('readonly')) {
+      textarea.value = examples[currentPersona.id] || examples.kobe;
+      textarea.style.height = 'auto';
+      textarea.style.height = textarea.scrollHeight + 'px';
+      
+      // Show notification
+      showNotification(`Example loaded for ${currentPersona.name}`);
+    }
+  }
+
+  function showNotification(text) {
+    const notification = document.createElement('div');
+    notification.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);padding:12px 24px;border-radius:10px;color:var(--white);z-index:2000;animation:fadeIn .3s ease';
+    notification.innerHTML = text;
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 2500);
+  }
+
+  function openPersonaModal() {
+    document.getElementById('personaModal').classList.add('show');
+  }
+
+  function closePersonaModal(event) {
+    if (!event || event.target.id === 'personaModal') {
+      document.getElementById('personaModal').classList.remove('show');
+    }
+  }
+
+  function selectPersona(id, emoji, name, role, bg) {
+    currentPersona = { id, emoji, name, role: role.split(' · ')[0], bg };
+    
+    // Update sidebar
+    document.getElementById('currentPersonaAv').innerHTML = emoji;
+    document.getElementById('currentPersonaAv').style.background = bg;
+    document.getElementById('currentPersonaName').textContent = name;
+    document.getElementById('currentPersonaRole').textContent = role.split(' · ')[0];
+    
+    // Update active state
+    document.querySelectorAll('.persona-option').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    
+    closePersonaModal();
+    
+    // Show notification
+    showNotification(`<strong>${name}</strong> is now your AI persona ✨`);
+  }
+
+  // Initial render
+  renderEditor();
+
+  // Auto-resize textarea
+  document.addEventListener('input', function(e) {
+    if (e.target.tagName === 'TEXTAREA') {
+      e.target.style.height = 'auto';
+      e.target.style.height = e.target.scrollHeight + 'px';
+    }
+  });
+</script>
+
+</body>
+</html>
